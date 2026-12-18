@@ -4,10 +4,18 @@ import { Link } from "react-router-dom";
 import { impostorWordBank } from "./data/impostorWords";
 import "./ImpostorGame.css";
 
+const difficultyLevels = [
+  { value: "facil", label: "Fácil", index: 0 },
+  { value: "normal", label: "Normal", index: 1 },
+  { value: "dificil", label: "Difícil", index: 2 },
+  { value: "impossivel", label: "Impossível", index: 3 }
+];
+
 function ImpostorGame() {
   const [playerCount, setPlayerCount] = useState(3);
   const [names, setNames] = useState(["", "", ""]);
   const [withHints, setWithHints] = useState(true);
+  const [difficulty, setDifficulty] = useState("normal");
   const [players, setPlayers] = useState([]);
   const [round, setRound] = useState(null);
   const [playerIndex, setPlayerIndex] = useState(0);
@@ -24,10 +32,7 @@ function ImpostorGame() {
 
     setPlayerCount(newCount);
     setNames((previous) =>
-      Array.from(
-        { length: newCount },
-        (_, index) => previous[index] || ""
-      )
+      Array.from({ length: newCount }, (_, index) => previous[index] || "")
     );
     setError("");
   };
@@ -39,15 +44,35 @@ function ImpostorGame() {
   };
 
   const startRound = (selectedPlayers) => {
-    const themes = Object.keys(impostorWordBank);
-    const theme = themes[Math.floor(Math.random() * themes.length)];
+    const entries = Object.entries(impostorWordBank).flatMap(
+      ([theme, content]) => {
+        if (Array.isArray(content)) {
+          return content.map((item) => ({
+            ...item,
+            theme,
+            category: null
+          }));
+        }
 
-    const words = impostorWordBank[theme];
-    const selectedWord = words[Math.floor(Math.random() * words.length)];
+        return Object.entries(content).flatMap(([category, words]) =>
+          words.map((item) => ({
+            ...item,
+            theme,
+            category
+          }))
+        );
+      }
+    );
 
-    const hint = selectedWord.hints[
-      Math.floor(Math.random() * selectedWord.hints.length)
+    const selectedWord = entries[
+      Math.floor(Math.random() * entries.length)
     ];
+
+    const selectedLevel = difficultyLevels.find(
+      (level) => level.value === difficulty
+    );
+
+    const hint = selectedWord.hints[selectedLevel.index];
 
     const impostorIndex = Math.floor(
       Math.random() * selectedPlayers.length
@@ -56,9 +81,11 @@ function ImpostorGame() {
     setPlayers(selectedPlayers);
 
     setRound({
-      theme,
+      theme: selectedWord.theme,
+      category: selectedWord.category,
       word: selectedWord.word,
       hint,
+      difficulty: selectedLevel.label,
       impostorIndex
     });
 
@@ -206,7 +233,7 @@ function ImpostorGame() {
               <span className="hint-option-copy">
                 <strong>Usar dicas?</strong>
                 <small>
-                  O impostor recebe uma dica vaga sobre a palavra.
+                  O impostor recebe uma dica sobre a palavra.
                 </small>
               </span>
 
@@ -220,9 +247,42 @@ function ImpostorGame() {
               <span className="hint-switch"></span>
             </label>
 
-            {error && (
-              <p className="impostor-error">{error}</p>
+            {withHints && (
+              <div className="difficulty-option">
+                <div className="difficulty-heading">
+                  <strong>Dificuldade das dicas</strong>
+                  <small>Escolha o nível de dificuldade.</small>
+                </div>
+
+                <div className="difficulty-list">
+                  {difficultyLevels.map((level) => (
+                    <button
+                      key={level.value}
+                      type="button"
+                      className={`difficulty-button ${
+                        difficulty === level.value ? "active" : ""
+                      }`}
+                      onClick={() => setDifficulty(level.value)}
+                    >
+                      {level.label}
+                    </button>
+                  ))}
+                </div>
+
+                <p className="difficulty-description">
+                  {difficulty === "facil" &&
+                    "Dicas mais diretas, que ajudam bastante a identificar a palavra."}
+                  {difficulty === "normal" &&
+                    "Dicas equilibradas, sem entregar a resposta facilmente."}
+                  {difficulty === "dificil" &&
+                    "Dicas mais abstratas, exigindo interpretação."}
+                  {difficulty === "impossivel" &&
+                    "Dicas muito vagas, tornando a descoberta bem mais difícil."}
+                </p>
+              </div>
             )}
+
+            {error && <p className="impostor-error">{error}</p>}
 
             <button type="submit" className="primary-button">
               Começar jogo <span>→</span>
@@ -252,7 +312,6 @@ function ImpostorGame() {
           {!confirmed ? (
             <section className="turn-card">
               <div className="turn-icon">👤</div>
-
               <span className="eyebrow">VEZ DE</span>
               <h2>{players[playerIndex]}</h2>
 
@@ -299,6 +358,12 @@ function ImpostorGame() {
                         <span className="secret-theme">
                           Tema: {round.theme}
                         </span>
+
+                        {round.category && (
+                          <span className="secret-category">
+                            Categoria: {round.category}
+                          </span>
+                        )}
 
                         {withHints && (
                           <span className="secret-hint">
@@ -358,7 +423,10 @@ function ImpostorGame() {
             <>
               <div className="discussion-icon">🗣️</div>
 
-              <span className="eyebrow">TODOS JÁ RECEBERAM SUAS PALAVRAS</span>
+              <span className="eyebrow">
+                TODOS JÁ RECEBERAM SUAS PALAVRAS
+              </span>
+
               <h1>
                 Hora de <span>discutir!</span>
               </h1>
@@ -387,6 +455,7 @@ function ImpostorGame() {
               <div className="discussion-icon">🎭</div>
 
               <span className="eyebrow">FIM DA RODADA</span>
+
               <h1>
                 O impostor <span>era...</span>
               </h1>
@@ -399,7 +468,10 @@ function ImpostorGame() {
                 <span>A palavra secreta era</span>
                 <strong className="result-word">{round.word}</strong>
 
-                <small>Tema: {round.theme}</small>
+                <small>
+                  Tema: {round.theme}
+                  {round.category ? ` · ${round.category}` : ""}
+                </small>
               </div>
 
               <button className="primary-button" onClick={playAgain}>
