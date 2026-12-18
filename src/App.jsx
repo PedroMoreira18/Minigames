@@ -1,7 +1,7 @@
 
 import { BrowserRouter, Routes, Route, Link, useParams, Navigate } from "react-router-dom";
 import "./App.css";
-import ImpostorGame from "./impostorGame.jsx";
+import ImpostorGame from "./ImpostorGame.jsx";
 
 const games = [
   {
