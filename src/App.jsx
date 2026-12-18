@@ -2,6 +2,7 @@
 import { BrowserRouter, Routes, Route, Link, useParams, Navigate } from "react-router-dom";
 import "./App.css";
 import ImpostorGame from "./ImpostorGame.jsx";
+import RankingGame from "./RankingGame.jsx";
 
 const games = [
   {
@@ -13,12 +14,12 @@ const games = [
     category: "Dedução"
   },
   {
-    slug: "nota",
-    icon: "⭐",
-    title: "Dê uma Nota",
-    description: "Avalie situações e compare suas opiniões com as dos amigos.",
-    players: "2 ou mais jogadores",
-    category: "Opinião"
+    slug: "ranking",
+    icon: "🏆",
+    title: "Ranking",
+    description: "Organize os itens em ordem e descubra quem acertou.",
+    players: "3 a 10 jogadores",
+    category: "Estratégia"
   },
   {
     slug: "quem-e-mais-provavel",
@@ -174,6 +175,7 @@ function App() {
       <Routes>
       <Route path="/" element={<Home />} />
       <Route path="/jogo/impostor" element={<ImpostorGame />} />
+      <Route path="/jogo/ranking" element={<RankingGame />} />
       <Route path="/jogo/:slug" element={<GamePage />} />
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
